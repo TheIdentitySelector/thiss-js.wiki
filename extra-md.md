@@ -30,11 +30,11 @@ There are 2 sides in SeamlessAccess that will need to access this data: The stan
 
 In the standard button, we would need to know the filtering-in info to check whether persisted entities apply to the current SP; So the SP would be able to instantiate the standard button with an `extra_md` parameter pointing to the endpoint serving the JSON document. The button would retrieve the document, and only show non-federated persisted entities if their entityID is present in the `extra_md['filter-in']` objects.
 
-In order to distinguish whether persisted entities come from the federated sources, or from extra metadata provided by the SP, the discojson shema used to store the persisted entities will have one extra key, `extra-md`, with a boolean value.
+In order to distinguish whether persisted entities come from the federated sources, or from extra metadata provided by the SP, the shema used to store the persisted entities will just have 2 keys, one `entityID` with the entityID of the selected IdP, and another `extra-md`, with a `true` value, indicating that the IdP does not come from the federated sources.
 
-In the discovery page, we would need the same info as in the standard button, for the same purposes. This info would possibly not fit in a query param, so to this end, the discovery page would accept an extra-md query parameter in its URL pointing to the extra metadata JSON endpoint, which it would retrieve.
+In the discovery page, we would need the same info as in the standard button, for the same purposes. This info would possibly not fit in a query param, so to this end, the discovery page would accept an `extra-md` query parameter in its URL pointing to the extra metadata JSON endpoint, which it would retrieve.
 
-If a standard button, or any other component, is configured with an extra_md parameter, and needs to direct the user to the discovery page, it will include the parameter in the DS URL.
+If a standard button, or any other component, is configured with an extra_md parameter, and needs to direct the user to the discovery page, it will include the `extra-md` parameter in the DS URL.
 
 In addition in the discovery page we will need the metadata for all the IdPs filtered in by the SP. This list will be provided to the end users, so they will be able to choose one of the filtered in IdPs. This list will be shown in the search interface, and will only be shown while no search has been performed. Once the user has been presented with the list, and has chosen to look for another IdP among the federated choices, the list of filtered in IdPs will disapear. Only once all search terms are removed will the list of filtered in IdPs be shown again.
 
@@ -44,14 +44,10 @@ Service providers may want to only allow their users to choose from a limited su
 
 SPs may explicitely provide the subset, as a list of allowed IdPs.
 
-SPs may match the values of any of the properties in the discojson schema (such as registration authority, metadata source, entity attributes, etc), to define the subsets that match or don't match those values.
+SPs may match the values of any of the properties in the entities JSON schema (such as registration authority, metadata source, entity attributes, etc), to define subsets that match or don't match those values.
 
 SPs can combine in any way subsets defined in any of the above ways.
 
-This filtering out info would be needed in the MDQ service. This service would receive a GET request with a query parameter `extra-md`, it would retrieve the JSON document referenced in the `extra-md` parameter, it  would construct the filters according to the `filter-out` metadata, and would apply them on top of the search terms provided by the end user.
-
-Thus a standard button or discovery page configured with an `extra-md` parameter would append such parameter to the MDQ query.
-
-The MDQ service, once it has retrieved an `extra-md` document, will cache it for some pre-defined period of time, to avoid excessive retrievals.
+The filtering-out info would be used in the browser, in the discovery page, in the search interface. If it has been called with an `extra-md` parameter, the discovery page, on load, will retrieve the extra metadata from the provided endpoint. Then, when an end user enters free text in the search interface, and the page queries the MDQ service with it, and receives from the MDQ service a list of IdPs that include the text provided by the end user, the page will use the criteria in `extra-md['filter-out']` to reduce the received list to those entities that fit the criteria.
 
 The schema for the `filter-out` metadata is left open for the moment. There was a proposal for setting this extra-md info in the metadata published byt the SPs in their federations, [Metadata Extension Schema for SAML V2.0 Trust Information 1.0](https://docs.google.com/document/d/1mJ9n-JnuAkQWdn1Efs_FHJyEMeiFWalRsazEWvn8DLU/edit?tab=t.0#heading=h.5xe7ovxq5nbf), which shows what can be achieved in this sense.
